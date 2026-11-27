@@ -1,0 +1,104 @@
+name: Auto Create HTML Page
+
+on:
+  workflow_dispatch:
+    inputs:
+      receiver:
+        description: 'Tên người nhận'
+        required: true
+        default: 'Người thương'
+      sender:
+        description: 'Tên người gửi'
+        required: true
+        default: 'Người bí mật'
+      title:
+        description: 'Tiêu đề'
+        required: true
+        default: 'Làm người yêu anh nhé?'
+      message:
+        description: 'Lời nhắn'
+        required: true
+        default: 'Gửi bạn những lời chúc tốt đẹp nhất!'
+      code_length:
+        description: 'Độ dài mã (20-50)'
+        required: false
+        default: '32'
+  repository_dispatch:
+    types: [create_html_page]
+
+permissions:
+  contents: write
+
+jobs:
+  generate-and-push:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Generate random code & HTML file
+        id: gen
+        env:
+          RECEIVER: ${{ github.event.inputs.receiver || github.event.client_payload.receiver || 'Người thương' }}
+          SENDER: ${{ github.event.inputs.sender || github.event.client_payload.sender || 'Người bí mật' }}
+          TITLE: ${{ github.event.inputs.title || github.event.client_payload.title || 'Làm người yêu anh nhé?' }}
+          MESSAGE: ${{ github.event.inputs.message || github.event.client_payload.message || 'Gửi bạn những lời chúc tốt đẹp nhất!' }}
+          CODE_LEN: ${{ github.event.inputs.code_length || github.event.client_payload.code_length || '32' }}
+        run: |
+          python3 - << 'EOF'
+          import os, random, string, html
+
+          try:
+              n = int(os.environ.get("CODE_LEN", "32"))
+          except ValueError:
+              n = 32
+          n = max(20, min(50, n))
+
+          alphabet = string.ascii_letters + string.digits
+          code = "".join(random.choices(alphabet, k=n))
+
+          os.makedirs("pl", exist_ok=True)
+          file_path = f"pl/{code}.html"
+
+          r_txt = html.escape(os.environ["RECEIVER"])
+          s_txt = html.escape(os.environ["SENDER"])
+          t_txt = html.escape(os.environ["TITLE"])
+          m_txt = html.escape(os.environ["MESSAGE"]).replace("\n", "<br>")
+
+          content = f"""<!DOCTYPE html>
+          <html lang="vi">
+          <head>
+            <meta charset="UTF-8" />
+            <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+            <title>{t_txt}</title>
+            <script src="https://cdn.tailwindcss.com"></script>
+          </head>
+          <body class="bg-rose-50 min-h-screen flex items-center justify-center p-4">
+            <div class="max-w-lg w-full bg-white rounded-3xl shadow-xl p-8 text-center border border-rose-100">
+              <p class="text-sm text-slate-500 mb-2">Gửi <strong>{r_txt}</strong>,</p>
+              <h1 class="text-3xl font-bold text-rose-600 mb-4">{t_txt}</h1>
+              <p class="text-slate-700 leading-relaxed mb-6">{m_txt}</p>
+              <p class="text-xs italic text-slate-400">— Từ {s_txt} —</p>
+            </div>
+          </body>
+          </html>
+          """
+
+          with open(file_path, "w", encoding="utf-8") as f:
+              f.write(content)
+
+          print(f"code={code}")
+          print(f"file={file_path}")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              out.write(f"code={code}\n")
+              out.write(f"file={file_path}\n")
+          EOF
+
+      - name: Commit and push new file
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "${{ steps.gen.outputs.file }}"
+          git commit -m "feat: add ${{ steps.gen.outputs.code }}.html"
+          git push
+          
