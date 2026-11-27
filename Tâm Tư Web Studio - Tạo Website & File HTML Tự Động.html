@@ -1,0 +1,1695 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tâm Tư Web Studio - Tạo Website Tỏ Tình & Chúc Mừng Lễ</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts hỗ trợ tiếng Việt đẹp mắt -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Dancing+Script:wght@600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Canvas Confetti cho hiệu ứng pháo hoa/pháo giấy -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Be Vietnam Pro"', 'sans-serif'],
+                        script: ['"Dancing Script"', 'cursive'],
+                    },
+                    animation: {
+                        'float': 'float 3s ease-in-out infinite',
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'wiggle': 'wiggle 1s ease-in-out infinite',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-10px)' },
+                        },
+                        wiggle: {
+                            '0%, 100%': { transform: 'rotate(-3deg)' },
+                            '50%': { transform: 'rotate(3deg)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Thiết lập font và chống tràn ngang trên thiết bị di động */
+        body {
+            font-family: 'Be Vietnam Pro', sans-serif;
+            overflow-x: hidden;
+        }
+
+        .font-handwriting {
+            font-family: 'Dancing Script', cursive;
+        }
+
+        /* Hiệu ứng hạt bay nền (tim, hoa anh đào, sao, pháo giấy) */
+        .particle {
+            position: fixed;
+            pointer-events: none;
+            z-index: 1;
+            animation: fall linear forwards;
+        }
+
+        @keyframes fall {
+            0% {
+                transform: translateY(-10vh) rotate(0deg) scale(0.8);
+                opacity: 0;
+            }
+            10% {
+                opacity: 0.9;
+            }
+            90% {
+                opacity: 0.9;
+            }
+            100% {
+                transform: translateY(110vh) rotate(360deg) scale(1.2);
+                opacity: 0;
+            }
+        }
+
+        /* Hiệu ứng kính mờ Glassmorphism */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.6);
+        }
+
+        /* Hiệu ứng né tránh cho nút "Không" */
+        #btn-no {
+            transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        /* Khung ảnh Polaroid cổ điển */
+        .polaroid-frame {
+            background: #ffffff;
+            padding: 10px 10px 28px 10px;
+            box-shadow: 0 12px 28px -6px rgba(0, 0, 0, 0.16), 0 4px 10px -2px rgba(0, 0, 0, 0.08);
+            transform: rotate(-2deg);
+            transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .polaroid-frame:hover {
+            transform: rotate(0deg) scale(1.03);
+        }
+    </style>
+</head>
+<body class="bg-rose-50 text-slate-800 min-h-screen flex flex-col selection:bg-rose-200 selection:text-rose-900">
+
+    <!-- Nền hiệu ứng hạt bay -->
+    <div id="particles-container" class="fixed inset-0 pointer-events-none overflow-hidden z-0"></div>
+
+    <!-- Thông báo nổi Toast (thay thế alert) -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- THANH ĐIỀU HƯỚNG (Tự động ẩn khi xem trang người nhận) -->
+    <header id="app-navbar" class="sticky top-0 z-40 glass-panel border-b border-rose-100 shadow-sm transition-all">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <!-- Logo thương hiệu -->
+            <div onclick="switchView('home')" class="flex items-center gap-2 cursor-pointer group">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-rose-500 to-pink-500 flex items-center justify-center text-white shadow-md group-hover:scale-105 transition-transform">
+                    <i data-lucide="heart" class="w-5 h-5 fill-current"></i>
+                </div>
+                <div>
+                    <span class="font-bold text-lg bg-gradient-to-r from-rose-600 to-pink-600 bg-clip-text text-transparent">Tâm Tư Web</span>
+                    <span class="hidden sm:inline-block text-[10px] uppercase tracking-wider bg-rose-100 text-rose-600 px-1.5 py-0.5 rounded-md font-semibold ml-1">Studio</span>
+                </div>
+            </div>
+
+            <!-- Chuyển chế độ Tạo mới / Trang Người Nhận / Trang Admin -->
+            <div id="mode-switcher" class="hidden flex items-center bg-slate-100/90 p-1 rounded-xl border border-slate-200/80 text-xs sm:text-sm font-medium">
+                <button onclick="switchView('home')" id="nav-btn-home" class="px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-all text-slate-600 hover:text-slate-900 cursor-pointer">
+                    <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                    <span class="hidden md:inline">Tạo mới</span>
+                </button>
+                <button onclick="switchView('public')" id="nav-btn-public" class="px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-all text-slate-600 hover:text-slate-900 cursor-pointer">
+                    <i data-lucide="eye" class="w-4 h-4"></i>
+                    <span>Trang Người Nhận</span>
+                </button>
+                <button onclick="switchView('admin')" id="nav-btn-admin" class="px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-all text-slate-600 hover:text-slate-900 relative cursor-pointer">
+                    <i data-lucide="settings" class="w-4 h-4"></i>
+                    <span>Trang Admin</span>
+                    <span id="admin-unread-badge" class="hidden absolute -top-1 -right-1 w-3 h-3 bg-rose-500 rounded-full ring-2 ring-white animate-ping"></span>
+                    <span id="admin-unread-dot" class="hidden absolute -top-1 -right-1 w-3 h-3 bg-rose-500 rounded-full ring-2 ring-white"></span>
+                </button>
+            </div>
+
+            <!-- Danh sách website đã lưu trong localStorage -->
+            <div class="flex items-center gap-2">
+                <div class="relative">
+                    <select id="site-selector" onchange="selectSiteFromDropdown(this.value)" class="appearance-none bg-white border border-rose-200 text-slate-700 text-xs sm:text-sm rounded-xl pl-3 pr-8 py-2 font-medium focus:outline-none focus:ring-2 focus:ring-rose-400 cursor-pointer shadow-sm max-w-[170px] sm:max-w-[230px] truncate">
+                        <option value="">-- Trang của bạn --</option>
+                    </select>
+                    <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- NỘI DUNG CHÍNH -->
+    <main class="flex-grow relative z-10 flex flex-col">
+
+        <!-- ===================================================================== -->
+        <!-- 1. MÀN HÌNH TẠO WEBSITE MỚI (HOME / GENERATOR)                        -->
+        <!-- ===================================================================== -->
+        <section id="view-home" class="max-w-5xl mx-auto px-4 py-8 sm:py-12 w-full">
+            <div class="text-center max-w-2xl mx-auto mb-10">
+                <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-rose-100/80 text-rose-700 text-xs font-semibold mb-4 border border-rose-200">
+                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                    <span>Tự động tạo file &lt;mã-20-50-ký-tự&gt;.html &amp; Link mở không đuôi .html</span>
+                </div>
+                <h1 class="text-3xl sm:text-5xl font-bold text-slate-900 tracking-tight leading-tight mb-4">
+                    Gửi trọn tâm tư qua một <span class="bg-gradient-to-r from-rose-500 via-pink-500 to-amber-500 bg-clip-text text-transparent">Website riêng biệt</span>
+                </h1>
+                <p class="text-slate-600 text-sm sm:text-base leading-relaxed">
+                    Khi bấm tạo, hệ thống sinh mã ngẫu nhiên gồm chữ và số (20–50 ký tự), tự tạo và tải file <code class="bg-rose-100 text-rose-700 px-1.5 py-0.5 rounded">&lt;mã&gt;.html</code> cho người nhận, đồng thời tạo link mở không đuôi <code class="bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded">.html</code> tại <strong>/pl/&lt;mã&gt;</strong> và trang Admin tại <strong>/ad/&lt;mã&gt;</strong>.
+                </p>
+            </div>
+
+            <!-- Chọn mẫu chủ đề -->
+            <div class="mb-8">
+                <h2 class="text-center text-sm font-semibold uppercase tracking-wider text-slate-400 mb-5">Bước 1: Chọn chủ đề website muốn khởi tạo</h2>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                    <div onclick="selectTemplate('confession')" id="tpl-card-confession" class="tpl-card cursor-pointer rounded-2xl bg-white p-6 border-2 border-rose-500 shadow-lg shadow-rose-100/50 transition-all hover:-translate-y-1 relative overflow-hidden group">
+                        <div class="absolute top-3 right-3 bg-rose-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">PHỔ BIẾN</div>
+                        <div class="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                            <i data-lucide="heart-handshake" class="w-6 h-6"></i>
+                        </div>
+                        <h3 class="font-bold text-lg text-slate-800 mb-1">Tỏ Tình Lãng Mạn</h3>
+                        <p class="text-xs text-slate-500 leading-relaxed mb-4">
+                            Tích hợp nút <strong>"Em đồng ý"</strong> lớn dần và nút <strong>"Không"</strong> tự động chạy trốn cực dễ thương khiến người ấy không thể từ chối.
+                        </p>
+                        <div class="flex items-center gap-2 text-xs font-medium text-rose-600">
+                            <span>• Hiệu ứng tim bay</span>
+                            <span>• Ghi nhận lời đồng ý</span>
+                        </div>
+                    </div>
+
+                    <div onclick="selectTemplate('birthday')" id="tpl-card-birthday" class="tpl-card cursor-pointer rounded-2xl bg-white p-6 border-2 border-transparent hover:border-amber-300 shadow-md transition-all hover:-translate-y-1 relative overflow-hidden group">
+                        <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                            <i data-lucide="cake" class="w-6 h-6"></i>
+                        </div>
+                        <h3 class="font-bold text-lg text-slate-800 mb-1">Chúc Mừng Sinh Nhật</h3>
+                        <p class="text-xs text-slate-500 leading-relaxed mb-4">
+                            Không gian tiệc sinh nhật ấm áp với hiệu ứng pháo giấy rực rỡ, hộp quà bí mật mở ra lời chúc và nơi nhận điều ước.
+                        </p>
+                        <div class="flex items-center gap-2 text-xs font-medium text-amber-600">
+                            <span>• Pháo giấy Confetti</span>
+                            <span>• Hộp quà bất ngờ</span>
+                        </div>
+                    </div>
+
+                    <div onclick="selectTemplate('holiday')" id="tpl-card-holiday" class="tpl-card cursor-pointer rounded-2xl bg-white p-6 border-2 border-transparent hover:border-purple-300 shadow-md transition-all hover:-translate-y-1 relative overflow-hidden group">
+                        <div class="w-12 h-12 rounded-2xl bg-purple-100 text-purple-600 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                            <i data-lucide="gift" class="w-6 h-6"></i>
+                        </div>
+                        <h3 class="font-bold text-lg text-slate-800 mb-1">Chúc Mừng Ngày Lễ</h3>
+                        <p class="text-xs text-slate-500 leading-relaxed mb-4">
+                            Thiệp điện tử sang trọng cho ngày 8/3, 20/10, Valentine, Giáng Sinh hoặc Tết Nguyên Đán với hoa rơi lãng mạn.
+                        </p>
+                        <div class="flex items-center gap-2 text-xs font-medium text-purple-600">
+                            <span>• Hoa anh đào rơi</span>
+                            <span>• Thiệp viết tay</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Form nhập thông tin & độ dài mã ngẫu nhiên -->
+            <div class="max-w-xl mx-auto bg-white rounded-3xl p-6 sm:p-8 shadow-xl shadow-rose-100/60 border border-rose-100">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1.5">Tên người nhận (Người ấy)</label>
+                        <input type="text" id="quick-receiver" placeholder="VD: Công chúa nhỏ, Lan Anh..." class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-rose-400 focus:bg-white transition-all">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1.5">Tên của bạn</label>
+                        <input type="text" id="quick-sender" placeholder="VD: Anh, Minh Quân..." class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-rose-400 focus:bg-white transition-all">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5 p-3.5 rounded-2xl bg-rose-50/70 border border-rose-100 items-center">
+                    <div>
+                        <label for="quick-code-length" class="block text-xs font-semibold text-slate-700 mb-1">
+                            Độ dài mã chữ &amp; số: <span id="quick-code-length-label" class="font-mono text-rose-600">32</span> (20–50)
+                        </label>
+                        <input type="range" id="quick-code-length" min="20" max="50" value="32" oninput="document.getElementById('quick-code-length-label').textContent = this.value" class="w-full accent-rose-500 cursor-pointer">
+                    </div>
+                    <div class="flex items-center sm:justify-end">
+                        <label class="inline-flex items-center gap-2 cursor-pointer select-none text-xs font-medium text-slate-700">
+                            <input type="checkbox" id="quick-auto-download" checked class="w-4 h-4 accent-rose-500 rounded cursor-pointer">
+                            <span>Tự tải file <code class="font-mono">&lt;mã&gt;.html</code></span>
+                        </label>
+                    </div>
+                </div>
+
+                <button onclick="createNewWebsite()" class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-rose-500 via-pink-500 to-rose-600 hover:from-rose-600 hover:to-pink-600 text-white font-bold text-base sm:text-lg shadow-lg shadow-rose-300/60 hover:shadow-xl hover:scale-[1.01] active:scale-[0.99] transition-all flex items-center justify-center gap-2.5 cursor-pointer">
+                    <i data-lucide="wand-2" class="w-5 h-5"></i>
+                    <span>✨ Tạo Website Riêng Ngay</span>
+                </button>
+                <p class="text-center text-[11px] text-slate-400 mt-3">
+                    Tự tạo file <code class="text-rose-500">&lt;mã&gt;.html</code> • Link mở không đuôi <code class="text-slate-600">/pl/&lt;mã&gt;</code> &amp; Admin <code class="text-slate-600">/ad/&lt;mã&gt;</code>
+                </p>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- 2. MÀN HÌNH NGƯỜI NHẬN (PUBLIC VIEW)                                  -->
+        <!-- ===================================================================== -->
+        <section id="view-public" class="hidden flex-grow flex items-center justify-center p-4 sm:p-6">
+            <div id="public-card" class="w-full max-w-lg rounded-3xl glass-panel shadow-2xl p-6 sm:p-10 text-center relative overflow-hidden transition-all duration-500 border-2 border-white">
+                <div class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-semibold mb-5 shadow-sm" id="pub-badge">
+                    <span id="pub-badge-icon">💌</span>
+                    <span id="pub-badge-text">Gửi riêng cho bạn</span>
+                </div>
+
+                <div class="my-4 flex flex-col items-center justify-center">
+                    <div id="pub-sticker-box" class="w-28 h-28 sm:w-32 sm:h-32 rounded-full bg-white/80 shadow-inner flex items-center justify-center text-6xl sm:text-7xl animate-float select-none border-4 border-white">
+                        🥰
+                    </div>
+
+                    <div id="pub-photo-wrapper" class="hidden w-full flex flex-col items-center justify-center my-1">
+                        <!-- Khung tròn -->
+                        <div id="pub-frame-circle" class="hidden relative group">
+                            <div class="w-32 h-32 sm:w-36 sm:h-36 rounded-full p-1.5 bg-white shadow-xl ring-4 ring-rose-200/80 overflow-hidden transition-transform duration-300 group-hover:scale-105">
+                                <img id="pub-img-circle" src="" alt="Kỷ niệm" class="w-full h-full object-cover rounded-full" onerror="this.src='https://placehold.co/300x300/ffe4e6/e11d48?text=Love'">
+                            </div>
+                            <span id="pub-badge-sticker-circle" class="absolute -bottom-1 -right-1 w-10 h-10 rounded-full bg-white shadow-md flex items-center justify-center text-xl border border-rose-100">🥰</span>
+                        </div>
+
+                        <!-- Khung Polaroid -->
+                        <div id="pub-frame-polaroid" class="hidden polaroid-frame rounded-sm max-w-[230px] sm:max-w-[250px] border border-slate-100">
+                            <div class="w-48 h-48 sm:w-52 sm:h-52 overflow-hidden bg-slate-100">
+                                <img id="pub-img-polaroid" src="" alt="Kỷ niệm" class="w-full h-full object-cover" onerror="this.src='https://placehold.co/300x300/ffe4e6/e11d48?text=Memory'">
+                            </div>
+                            <p id="pub-caption-polaroid" class="font-handwriting text-slate-700 text-lg mt-2 text-center leading-tight px-1 truncate">
+                                Khoảnh khắc của chúng ta
+                            </p>
+                        </div>
+
+                        <!-- Khung bo góc -->
+                        <div id="pub-frame-rounded" class="hidden relative max-w-[260px] sm:max-w-[280px] w-full">
+                            <div class="rounded-2xl p-1.5 bg-white/90 shadow-xl border border-white overflow-hidden">
+                                <img id="pub-img-rounded" src="" alt="Kỷ niệm" class="w-full h-48 sm:h-52 object-cover rounded-xl" onerror="this.src='https://placehold.co/300x300/ffe4e6/e11d48?text=Gift'">
+                            </div>
+                            <span id="pub-badge-sticker-rounded" class="absolute -top-3 -right-3 w-10 h-10 rounded-full bg-white shadow-md flex items-center justify-center text-xl border border-rose-100 animate-bounce">🥰</span>
+                        </div>
+
+                        <p id="pub-photo-caption-text" class="hidden text-xs font-medium text-slate-600/90 italic mt-2.5 px-3 py-1 rounded-full bg-white/60"></p>
+                    </div>
+                </div>
+
+                <p class="text-sm font-medium opacity-75 mb-1">Gửi <span id="pub-receiver" class="font-bold underline decoration-wavy">Người thương</span>,</p>
+
+                <h1 id="pub-title" class="font-handwriting text-4xl sm:text-5xl font-bold mb-4 leading-snug text-rose-600">
+                    Làm người yêu anh nhé?
+                </h1>
+
+                <div class="bg-white/70 rounded-2xl p-4 sm:p-5 mb-6 text-slate-700 text-sm sm:text-base leading-relaxed shadow-sm border border-white/80 whitespace-pre-line" id="pub-message">
+                    Từ lần đầu tiên gặp gỡ, nụ cười của em đã làm trái tim anh lỡ nhịp...
+                </div>
+
+                <p class="text-xs sm:text-sm italic opacity-80 mb-7">
+                    — Từ <span id="pub-sender" class="font-semibold">Người luôn thương em</span> —
+                </p>
+
+                <div id="pub-action-area" class="relative min-h-[64px] flex flex-wrap items-center justify-center gap-4">
+                    <button id="btn-yes" onclick="handleAcceptClick()" class="px-7 py-3.5 rounded-2xl bg-gradient-to-r from-rose-500 to-pink-500 text-white font-bold text-base shadow-lg shadow-rose-300/70 hover:brightness-110 transition-all flex items-center gap-2 z-20 cursor-pointer">
+                        <span id="btn-yes-text">Em đồng ý ❤️</span>
+                    </button>
+
+                    <button id="btn-no" onmouseover="dodgeNoButton()" onclick="dodgeNoButton()" ontouchstart="dodgeNoButton()" class="px-5 py-3 rounded-2xl bg-slate-200/90 hover:bg-slate-300 text-slate-600 font-medium text-sm shadow transition-all cursor-pointer z-10">
+                        Không bao giờ 😜
+                    </button>
+                </div>
+
+                <div id="pub-reply-form" class="hidden mt-4 pt-5 border-t border-rose-200/60 text-left">
+                    <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3.5 mb-4 text-center">
+                        <p class="text-emerald-700 font-bold text-sm" id="pub-accepted-banner">🎉 Tuyệt vời! Tín hiệu đã được ghi nhận!</p>
+                        <p class="text-emerald-600 text-xs mt-0.5">Hãy viết đôi lời nhắn nhủ lại cho <span class="pub-sender-inline font-semibold">người ấy</span> nhé:</p>
+                    </div>
+
+                    <textarea id="pub-reply-input" rows="3" placeholder="Viết lời nhắn của bạn vào đây... (VD: Em cũng thích anh nhiều lắm!)" class="w-full p-3.5 rounded-xl bg-white border border-rose-200 text-sm focus:outline-none focus:ring-2 focus:ring-rose-400 mb-3"></textarea>
+                    
+                    <button onclick="submitRecipientReply()" class="w-full py-3 rounded-xl bg-gradient-to-r from-rose-500 to-pink-600 text-white font-bold text-sm shadow-md hover:opacity-95 transition-all flex items-center justify-center gap-2 cursor-pointer">
+                        <i data-lucide="send" class="w-4 h-4"></i>
+                        <span>Gửi phản hồi cho người ấy 💌</span>
+                    </button>
+                </div>
+
+                <div id="pub-completed-state" class="hidden mt-4 bg-white/90 rounded-2xl p-4 border border-rose-200 text-center">
+                    <div class="text-3xl mb-1">💖</div>
+                    <h3 class="font-bold text-rose-600 text-base">Đã gửi lời nhắn thành công!</h3>
+                    <p class="text-xs text-slate-500 mt-1">Người ấy sẽ sớm nhận được lời nhắn của bạn!</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- 3. MÀN HÌNH QUẢN TRỊ ADMIN (ADMIN DASHBOARD)                        -->
+        <!-- ===================================================================== -->
+        <section id="view-admin" class="hidden max-w-5xl mx-auto px-4 py-6 sm:py-8 w-full">
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                    <div class="flex items-center gap-2 mb-1 flex-wrap">
+                        <span class="px-2.5 py-0.5 rounded-md bg-emerald-100 text-emerald-700 text-xs font-bold flex items-center gap-1">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                            Đang hoạt động
+                        </span>
+                        <span class="text-xs text-slate-500 font-mono bg-slate-100 px-2 py-0.5 rounded break-all" id="admin-site-slug">mã: ...</span>
+                    </div>
+                    <h1 class="text-xl sm:text-2xl font-bold text-slate-800" id="admin-header-title">Quản lý Trang Web</h1>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <button onclick="downloadGeneratedHtmlFile()" class="px-3.5 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-semibold text-xs sm:text-sm transition-all flex items-center gap-1.5 border border-emerald-200 cursor-pointer">
+                        <i data-lucide="file-code" class="w-4 h-4"></i>
+                        <span>Tải file .html</span>
+                    </button>
+                    <button onclick="switchView('public')" class="px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-semibold text-xs sm:text-sm transition-all flex items-center gap-1.5 border border-rose-200 cursor-pointer">
+                        <i data-lucide="external-link" class="w-4 h-4"></i>
+                        <span>Xem trang người nhận</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Tabs của trang Admin -->
+            <div class="flex border-b border-slate-200 mb-6 gap-2 overflow-x-auto">
+                <button onclick="switchAdminTab('inbox')" id="tab-btn-inbox" class="admin-tab-btn px-4 py-3 font-semibold text-sm border-b-2 border-rose-500 text-rose-600 flex items-center gap-2 whitespace-nowrap cursor-pointer">
+                    <i data-lucide="mail-open" class="w-4 h-4"></i>
+                    <span>Hộp thư Phản hồi</span>
+                    <span id="tab-inbox-count" class="px-2 py-0.5 text-xs rounded-full bg-rose-100 text-rose-600 font-bold">0</span>
+                </button>
+                <button onclick="switchAdminTab('editor')" id="tab-btn-editor" class="admin-tab-btn px-4 py-3 font-medium text-sm border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-2 whitespace-nowrap cursor-pointer">
+                    <i data-lucide="edit-3" class="w-4 h-4"></i>
+                    <span>Chỉnh sửa Nội dung &amp; Giao diện</span>
+                </button>
+                <button onclick="switchAdminTab('share')" id="tab-btn-share" class="admin-tab-btn px-4 py-3 font-medium text-sm border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-2 whitespace-nowrap cursor-pointer">
+                    <i data-lucide="share-2" class="w-4 h-4"></i>
+                    <span>File .html &amp; Link Chia Sẻ</span>
+                </button>
+            </div>
+
+            <!-- Tab 1: Hộp thư -->
+            <div id="admin-tab-inbox" class="admin-tab-content">
+                <div id="inbox-container" class="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-200/80"></div>
+            </div>
+
+            <!-- Tab 2: Chỉnh sửa nội dung & giao diện -->
+            <div id="admin-tab-editor" class="admin-tab-content hidden">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="lg:col-span-2 bg-white rounded-3xl p-6 shadow-sm border border-slate-200/80 space-y-5">
+                        <h3 class="font-bold text-lg text-slate-800 border-b border-slate-100 pb-3">Nội dung hiển thị trên trang</h3>
+                        
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1.5">Loại trang web</label>
+                                <select id="edit-type" onchange="handleTypeChangeInEditor()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-rose-400">
+                                    <option value="confession">💘 Tỏ tình (Có nút Không chạy trốn)</option>
+                                    <option value="birthday">🎂 Chúc mừng Sinh nhật</option>
+                                    <option value="holiday">🌸 Chúc mừng Ngày lễ (8/3, 20/10, Tết...)</option>
+                                    <option value="newyear">🎆 Giáng sinh &amp; Năm mới</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1.5">Nhãn dịp đặc biệt (Badge)</label>
+                                <input type="text" id="edit-badge" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-rose-400">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1.5">Tên người nhận</label>
+                                <input type="text" id="edit-receiver" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-rose-400">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1.5">Tên người gửi (Bạn)</label>
+                                <input type="text" id="edit-sender" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-rose-400">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1.5">Tiêu đề lớn (Chữ nghệ thuật)</label>
+                            <input type="text" id="edit-title" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-rose-400">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1.5">Lời nhắn tâm tình / Lời chúc</label>
+                            <textarea id="edit-message" rows="4" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-rose-400"></textarea>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1.5">Chữ trên nút Đồng ý / Mở quà</label>
+                                <input type="text" id="edit-yes-btn" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-rose-400">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1.5">Chọn Biểu tượng / Sticker</label>
+                                <div class="flex gap-2 flex-wrap" id="sticker-picker"></div>
+                            </div>
+                        </div>
+
+                        <!-- Tùy chọn hình ảnh -->
+                        <div class="pt-4 border-t border-slate-100 space-y-4">
+                            <div class="flex items-center justify-between">
+                                <label class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                                    <i data-lucide="image" class="w-4 h-4 text-rose-500"></i>
+                                    <span>Hình ảnh kỷ niệm / Quà tặng</span>
+                                </label>
+                                <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                                    <input type="checkbox" id="edit-show-photo" onchange="togglePhotoEditorControls()" class="w-4 h-4 accent-rose-500 rounded cursor-pointer">
+                                    <span class="text-xs font-semibold text-slate-600">Hiển thị ảnh trên trang</span>
+                                </label>
+                            </div>
+
+                            <div id="photo-editor-panel" class="bg-slate-50/90 rounded-2xl p-4 border border-slate-200/80 space-y-4">
+                                <div class="flex flex-col sm:flex-row gap-4 items-center">
+                                    <div class="relative w-28 h-28 rounded-2xl bg-white border-2 border-dashed border-rose-200 flex items-center justify-center overflow-hidden shrink-0 shadow-sm group">
+                                        <img id="admin-photo-preview" src="" alt="Preview" class="hidden w-full h-full object-cover">
+                                        <div id="admin-photo-placeholder" class="text-center p-2 text-slate-400">
+                                            <i data-lucide="image-plus" class="w-6 h-6 mx-auto mb-1 text-rose-300"></i>
+                                            <span class="text-[10px] block leading-tight">Chưa có ảnh</span>
+                                        </div>
+                                        <button type="button" id="btn-remove-photo" onclick="clearSelectedPhoto()" title="Xóa ảnh" class="hidden absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-red-500/90 hover:bg-red-600 text-white flex items-center justify-center shadow transition-all cursor-pointer">
+                                            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                                        </button>
+                                    </div>
+
+                                    <div class="flex-grow w-full space-y-2.5">
+                                        <div class="flex flex-wrap gap-2">
+                                            <label class="px-3.5 py-2 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-semibold text-xs transition-all flex items-center gap-1.5 cursor-pointer shadow-sm">
+                                                <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                                                <span>Tải ảnh từ máy</span>
+                                                <input type="file" id="edit-photo-file" accept="image/*" onchange="handlePhotoFileUpload(event)" class="hidden">
+                                            </label>
+                                            <span class="text-[11px] text-slate-400 self-center">hoặc dán link ảnh bên dưới:</span>
+                                        </div>
+
+                                        <input type="url" id="edit-photo-url" oninput="handlePhotoUrlInput(this.value)" placeholder="https://example.com/anh-ky-niem.jpg" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-rose-400">
+
+                                        <div>
+                                            <span class="text-[11px] font-medium text-slate-500 block mb-1.5">Chọn nhanh ảnh minh họa:</span>
+                                            <div class="flex gap-2 flex-wrap" id="sample-photos-picker"></div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-200/60">
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-600 mb-1.5">Kiểu khung hiển thị</label>
+                                        <select id="edit-photo-frame" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-rose-400">
+                                            <option value="polaroid">🖼️ Khung Polaroid cổ điển (Có chữ ký dưới ảnh)</option>
+                                            <option value="circle">⭕ Khung tròn Avatar + Sticker</option>
+                                            <option value="rounded">✨ Khung bo góc hiện đại</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-600 mb-1.5">Chú thích dưới bức ảnh</label>
+                                        <input type="text" id="edit-photo-caption" placeholder="VD: Kỷ niệm ngày đầu gặp nhau ❤️" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-rose-400">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200/80 flex flex-col justify-between space-y-6">
+                        <div class="space-y-5">
+                            <h3 class="font-bold text-lg text-slate-800 border-b border-slate-100 pb-3">Giao diện &amp; Hiệu ứng</h3>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-2">Tông màu chủ đạo</label>
+                                <div class="grid grid-cols-2 gap-2.5" id="theme-picker"></div>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-2">Hiệu ứng bay trên nền</label>
+                                <select id="edit-effect" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-rose-400">
+                                    <option value="hearts">❤️ Trái tim bay lãng mạn</option>
+                                    <option value="sakura">🌸 Hoa anh đào rơi</option>
+                                    <option value="sparkles">✨ Lấp lánh &amp; Ngôi sao</option>
+                                    <option value="confetti">🎉 Pháo giấy lễ hội</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="pt-4 border-t border-slate-100 space-y-2.5">
+                            <button onclick="saveAdminChanges()" class="w-full py-3 px-4 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-bold text-sm shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer">
+                                <i data-lucide="save" class="w-4 h-4"></i>
+                                <span>Lưu thay đổi</span>
+                            </button>
+                            <button onclick="saveAndPreview()" class="w-full py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs transition-all flex items-center justify-center gap-2 cursor-pointer">
+                                <i data-lucide="eye" class="w-4 h-4"></i>
+                                <span>Lưu &amp; Xem thử ngay</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab 3: File .html & Link chia sẻ không đuôi .html -->
+            <div id="admin-tab-share" class="admin-tab-content hidden">
+                <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-200/80 max-w-2xl mx-auto space-y-6">
+                    <div class="text-center">
+                        <div class="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-3">
+                            <i data-lucide="send" class="w-6 h-6"></i>
+                        </div>
+                        <h3 class="font-bold text-xl text-slate-800">File .html &amp; Link chia sẻ không đuôi .html</h3>
+                        <p class="text-xs sm:text-sm text-slate-500 mt-1">
+                            File sinh ra là <strong id="share-html-filename" class="font-mono text-slate-700">...html</strong>, còn link mở trang người nhận là <strong class="text-rose-600">https://www.lovelink.totalh.net/pl/&lt;mã&gt;</strong> (không có đuôi <code class="bg-slate-100 px-1 rounded">.html</code>).
+                        </p>
+                    </div>
+
+                    <div class="bg-emerald-50/80 p-4 rounded-2xl border border-emerald-200 flex items-center justify-between gap-3 flex-wrap">
+                        <div>
+                            <span class="text-xs font-bold text-emerald-800 block">File HTML độc lập đã tạo:</span>
+                            <span id="share-html-badge" class="text-xs font-mono text-emerald-700 break-all">/pl/&lt;mã&gt;.html</span>
+                        </div>
+                        <button onclick="downloadGeneratedHtmlFile()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs flex items-center gap-1.5 cursor-pointer">
+                            <i data-lucide="download" class="w-4 h-4"></i>
+                            <span>Tải file .html</span>
+                        </button>
+                    </div>
+
+                    <div class="bg-rose-50/70 p-4 rounded-2xl border border-rose-200">
+                        <label class="block text-xs font-bold text-rose-700 uppercase tracking-wider mb-2">1. Link gửi cho Người Nhận (Không có đuôi .html)</label>
+                        <div class="flex gap-2">
+                            <input type="text" id="share-public-url" readonly class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-rose-200 text-xs font-mono text-slate-600 focus:outline-none">
+                            <button onclick="copyShareLink('share-public-url')" class="px-4 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-semibold text-xs whitespace-nowrap flex items-center gap-1.5 cursor-pointer">
+                                <i data-lucide="copy" class="w-4 h-4"></i>
+                                <span>Sao chép</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">2. Link quản lý Admin (Không có đuôi .html)</label>
+                        <div class="flex gap-2">
+                            <input type="text" id="share-admin-url" readonly class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-xs font-mono text-slate-600 focus:outline-none">
+                            <button onclick="copyShareLink('share-admin-url')" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-semibold text-xs whitespace-nowrap flex items-center gap-1.5 cursor-pointer">
+                                <i data-lucide="copy" class="w-4 h-4"></i>
+                                <span>Sao chép</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="pt-2 flex justify-between items-center border-t border-slate-100">
+                        <button onclick="deleteCurrentSite()" class="text-xs text-red-500 hover:text-red-700 font-medium flex items-center gap-1 cursor-pointer">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            <span>Xóa trang web này</span>
+                        </button>
+                        <span class="text-xs text-slate-400">Dữ liệu lưu tự động trên trình duyệt</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer id="app-footer" class="relative z-10 text-center py-4 text-xs text-slate-400">
+        Tâm Tư Web Studio • Kiến trúc Multi-tenant Website Builder
+    </footer>
+
+    <script>
+        // Tiền tố đường dẫn không có đuôi .html
+        const PUBLIC_BASE_URL = 'https://www.lovelink.totalh.net/pl/';
+        const ADMIN_BASE_URL  = 'https://www.lovelink.totalh.net/ad/';
+
+        const TEMPLATES = {
+            confession: {
+                type: 'confession',
+                badge: '💌 Thư tỏ tình bí mật',
+                title: 'Làm người yêu anh nhé?',
+                message: 'Từ lần đầu tiên gặp gỡ, nụ cười của em đã làm trái tim anh lỡ nhịp. Thế giới ngoài kia rộng lớn, nhưng thế giới của anh chỉ gói gọn trong ánh mắt em.\n\nCho anh cơ hội được ở bên, quan tâm và che chở cho em mỗi ngày nhé!',
+                yesBtn: 'Em đồng ý ❤️',
+                sticker: '🥰',
+                theme: 'rose',
+                effect: 'hearts'
+            },
+            birthday: {
+                type: 'birthday',
+                badge: '🎂 Happy Birthday',
+                title: 'Chúc Mừng Sinh Nhật!',
+                message: 'Chúc bạn bước sang tuổi mới luôn rạng rỡ, bình an, vạn sự như ý và gặt hái thật nhiều thành công. Mong rằng mọi điều ước trong ngày hôm nay của bạn đều sẽ trở thành hiện thực!',
+                yesBtn: 'Nhận quà & Gửi điều ước 🎁',
+                sticker: '🥳',
+                theme: 'amber',
+                effect: 'confetti'
+            },
+            holiday: {
+                type: 'holiday',
+                badge: '🌸 Chúc Mừng Ngày Đặc Biệt',
+                title: 'Mãi Xinh Đẹp & Hạnh Phúc!',
+                message: 'Nhân ngày đặc biệt này, xin gửi tới bạn những lời chúc ngọt ngào nhất. Chúc bạn luôn tươi trẻ như hoa, luôn được yêu thương, trân trọng và tỏa sáng theo cách riêng của mình!',
+                yesBtn: 'Nhận lời chúc yêu thương 💐',
+                sticker: '🌹',
+                theme: 'purple',
+                effect: 'sakura'
+            },
+            newyear: {
+                type: 'newyear',
+                badge: '🎆 Chúc Mừng Năm Mới & Lễ Hội',
+                title: 'An Khang & Rạng Rỡ Nhé!',
+                message: 'Khép lại những bộn bề cũ, chúc bạn một mùa lễ hội thật ấm áp, tràn ngập tiếng cười, bình an và mọi dự định ấp ủ đều nở hoa rực rỡ!',
+                yesBtn: 'Nhận lộc & Gửi lời chúc 🧧',
+                sticker: '✨',
+                theme: 'red',
+                effect: 'sparkles'
+            }
+        };
+
+        const SAMPLE_PHOTOS = [
+            { label: 'Bó hoa hồng', url: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=500&q=80' },
+            { label: 'Cặp đôi lãng mạn', url: 'https://images.unsplash.com/photo-1518199266791-5375a83190b7?auto=format&fit=crop&w=500&q=80' },
+            { label: 'Bánh sinh nhật', url: 'https://images.unsplash.com/photo-1558301211-0d8c8ddee6ec?auto=format&fit=crop&w=500&q=80' },
+            { label: 'Hộp quà xinh', url: 'https://images.unsplash.com/photo-1549465220-1a8b9238cd48?auto=format&fit=crop&w=500&q=80' }
+        ];
+
+        const THEMES = {
+            rose: {
+                name: 'Hồng Lãng Mạn',
+                bg: 'bg-rose-50',
+                titleColor: 'text-rose-600',
+                badgeBg: 'bg-rose-100 text-rose-700',
+                btnGradient: 'from-rose-500 to-pink-500 shadow-rose-300/70',
+                previewDot: 'bg-rose-500'
+            },
+            purple: {
+                name: 'Tím Mộng Mơ',
+                bg: 'bg-purple-50',
+                titleColor: 'text-purple-600',
+                badgeBg: 'bg-purple-100 text-purple-700',
+                btnGradient: 'from-purple-500 to-fuchsia-500 shadow-purple-300/70',
+                previewDot: 'bg-purple-500'
+            },
+            red: {
+                name: 'Đỏ Quyến Rũ',
+                bg: 'bg-red-50',
+                titleColor: 'text-red-600',
+                badgeBg: 'bg-red-100 text-red-700',
+                btnGradient: 'from-red-600 to-rose-500 shadow-red-300/70',
+                previewDot: 'bg-red-600'
+            },
+            amber: {
+                name: 'Vàng Ấm Áp',
+                bg: 'bg-amber-50',
+                titleColor: 'text-amber-600',
+                badgeBg: 'bg-amber-100 text-amber-700',
+                btnGradient: 'from-amber-500 to-orange-500 shadow-amber-300/70',
+                previewDot: 'bg-amber-500'
+            }
+        };
+
+        const STICKERS = ['🥰', '😍', '💖', '🌹', '🧸', '🎂', '🥳', '🎁', '✨', '🌸', '💌', '💍'];
+
+        const STORAGE_KEY = 'tamtuvn_sites_db_v3';
+        let sitesDB = {};
+        let currentSiteId = null;
+        let currentView = 'home';
+        let selectedHomeTemplate = 'confession';
+        let selectedEditorSticker = '🥰';
+        let selectedEditorTheme = 'rose';
+        let currentEditorPhotoData = '';
+        let particleInterval = null;
+        let yesButtonScale = 1;
+
+        // Sinh mã ngẫu nhiên gồm chữ và số có độ dài từ 20 đến 50 ký tự
+        function generateRandomCode(minLen = 20, maxLen = 50, requestedLen = 32) {
+            const safeMin = Math.max(20, minLen);
+            const safeMax = Math.min(50, maxLen);
+            let len = parseInt(requestedLen, 10);
+            if (isNaN(len) || len < safeMin || len > safeMax) {
+                len = Math.floor(Math.random() * (safeMax - safeMin + 1)) + safeMin;
+            }
+            const chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+            let result = '';
+            const randomValues = new Uint32Array(len);
+            if (window.crypto && window.crypto.getRandomValues) {
+                window.crypto.getRandomValues(randomValues);
+                for (let i = 0; i < len; i++) {
+                    result += chars[randomValues[i] % chars.length];
+                }
+            } else {
+                for (let i = 0; i < len; i++) {
+                    result += chars[Math.floor(Math.random() * chars.length)];
+                }
+            }
+            return result;
+        }
+
+        // Loại bỏ đuôi .html nếu có khi đọc mã từ đường dẫn
+        function stripHtmlExt(code) {
+            if (!code) return '';
+            return decodeURIComponent(code).replace(/\.html$/i, '').trim();
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            loadDatabase();
+            initEditorPickers();
+            checkUrlRouting();
+            startParticleEffect('hearts');
+        });
+
+        window.addEventListener('hashchange', () => {
+            checkUrlRouting();
+        });
+
+        window.addEventListener('popstate', () => {
+            checkUrlRouting();
+        });
+
+        function loadDatabase() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    sitesDB = JSON.parse(raw);
+                }
+            } catch (e) {
+                sitesDB = {};
+            }
+            updateSiteDropdown();
+        }
+
+        function saveDatabase() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(sitesDB));
+                updateSiteDropdown();
+            } catch (e) {}
+        }
+
+        // Phân tích đường dẫn /pl/<mã> (có thể kèm .html) hoặc /ad/<mã>
+        function checkUrlRouting() {
+            const pathname = window.location.pathname;
+            const lowerPath = pathname.toLowerCase();
+            const searchParams = new URLSearchParams(window.location.search);
+            const hash = window.location.hash.substring(1);
+            const hashParams = new URLSearchParams(hash);
+
+            let mode = hashParams.get('mode') || searchParams.get('mode') || '';
+            let rawCode = hashParams.get('id') || searchParams.get('id') || '';
+
+            const plMatch = pathname.match(/\/pl\/([^/?#]+)/i);
+            const adMatch = pathname.match(/\/ad\/([^/?#]+)/i);
+
+            if (plMatch && plMatch[1]) {
+                mode = 'public';
+                rawCode = stripHtmlExt(plMatch[1]);
+            } else if (adMatch && adMatch[1]) {
+                mode = 'admin';
+                rawCode = stripHtmlExt(adMatch[1]);
+            } else if (!mode) {
+                if (lowerPath.includes('/pl')) mode = 'public';
+                else if (lowerPath.includes('/ad')) mode = 'admin';
+            }
+
+            const codeId = stripHtmlExt(rawCode);
+            const payload = hashParams.get('data') || searchParams.get('data');
+
+            if (payload) {
+                try {
+                    const decodedStr = decodeURIComponent(escape(atob(payload)));
+                    const sharedSite = JSON.parse(decodedStr);
+                    if (sharedSite && sharedSite.id) {
+                        const cleanId = stripHtmlExt(sharedSite.id);
+                        sharedSite.id = cleanId;
+                        sharedSite.htmlFileName = `${cleanId}.html`;
+                        if (!sitesDB[cleanId]) {
+                            sitesDB[cleanId] = sharedSite;
+                        } else {
+                            const existingResp = sitesDB[cleanId].response;
+                            sitesDB[cleanId] = { ...sharedSite, response: existingResp || sharedSite.response };
+                        }
+                        saveDatabase();
+                        currentSiteId = cleanId;
+                        switchView(mode === 'admin' ? 'admin' : 'public', false);
+                        return;
+                    }
+                } catch (e) {}
+            }
+
+            if (codeId && sitesDB[codeId]) {
+                currentSiteId = codeId;
+                switchView(mode === 'admin' ? 'admin' : 'public', false);
+                return;
+            }
+
+            if (mode === 'admin') {
+                const keys = Object.keys(sitesDB);
+                if (keys.length > 0) {
+                    currentSiteId = keys[keys.length - 1];
+                    switchView('admin', false);
+                    return;
+                }
+            }
+
+            switchView('home', false);
+        }
+
+        function selectTemplate(tplKey) {
+            selectedHomeTemplate = tplKey;
+            document.querySelectorAll('.tpl-card').forEach(el => {
+                el.classList.remove('border-rose-500', 'border-amber-500', 'border-purple-500', 'shadow-lg');
+                el.classList.add('border-transparent');
+            });
+            const activeCard = document.getElementById(`tpl-card-${tplKey}`);
+            if (activeCard) {
+                activeCard.classList.remove('border-transparent');
+                const borderColor = tplKey === 'confession' ? 'border-rose-500' : (tplKey === 'birthday' ? 'border-amber-500' : 'border-purple-500');
+                activeCard.classList.add(borderColor, 'shadow-lg');
+            }
+        }
+
+        // Tạo mã ngẫu nhiên chữ + số (20-50 ký tự), sinh file <mã>.html và chuyển sang trang Admin
+        function createNewWebsite() {
+            const receiverInput = document.getElementById('quick-receiver').value.trim();
+            const senderInput = document.getElementById('quick-sender').value.trim();
+            const codeLenInput = document.getElementById('quick-code-length').value;
+            const autoDownload = document.getElementById('quick-auto-download').checked;
+            const tpl = TEMPLATES[selectedHomeTemplate] || TEMPLATES.confession;
+
+            const receiver = receiverInput || 'Người thương';
+            const sender = senderInput || 'Người bí mật';
+
+            let randomCode = generateRandomCode(20, 50, codeLenInput);
+            while (sitesDB[randomCode]) {
+                randomCode = generateRandomCode(20, 50, codeLenInput);
+            }
+
+            const htmlFileName = `${randomCode}.html`;
+
+            const newSite = {
+                id: randomCode,
+                htmlFileName: htmlFileName,
+                createdAt: new Date().toISOString(),
+                type: tpl.type,
+                badge: tpl.badge,
+                receiver: receiver,
+                sender: sender,
+                title: tpl.title,
+                message: tpl.message,
+                yesBtn: tpl.yesBtn,
+                sticker: tpl.sticker,
+                theme: tpl.theme,
+                effect: tpl.effect,
+                photoUrl: '',
+                showPhoto: false,
+                photoFrame: 'polaroid',
+                photoCaption: 'Khoảnh khắc đáng nhớ ❤️',
+                response: {
+                    accepted: false,
+                    acceptedAt: null,
+                    noAttempts: 0,
+                    replyMessage: '',
+                    repliedAt: null,
+                    unread: false
+                }
+            };
+
+            sitesDB[randomCode] = newSite;
+            currentSiteId = randomCode;
+            saveDatabase();
+
+            if (autoDownload) {
+                triggerHtmlFileDownload(newSite);
+            }
+
+            showToast(`🎉 Đã tạo file ${htmlFileName} & link mở không đuôi .html!`, 'success');
+            switchView('admin');
+            switchAdminTab('share');
+        }
+
+        // Tạo nội dung file HTML độc lập cho người nhận
+        function buildStandaloneRecipientHtml(site) {
+            const theme = THEMES[site.theme] || THEMES.rose;
+            const payloadB64 = buildEncodedPayload(site);
+            const cleanPublicUrl = `${PUBLIC_BASE_URL}${site.id}${payloadB64 ? `?data=${payloadB64}` : ''}`;
+
+            return `<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>${escapeHtml(site.title)} - ${escapeHtml(site.receiver)}</title>
+    <script src="https://cdn.tailwindcss.com"><\/script>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Dancing+Script:wght@600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"><\/script>
+    <style>
+        body { font-family: 'Be Vietnam Pro', sans-serif; overflow-x: hidden; }
+        .font-handwriting { font-family: 'Dancing Script', cursive; }
+        .glass-panel { background: rgba(255, 255, 255, 0.88); backdrop-filter: blur(12px); }
+        #btn-no { transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    </style>
+</head>
+<body class="${theme.bg} min-h-screen flex items-center justify-center p-4">
+    <div class="w-full max-w-lg rounded-3xl glass-panel shadow-2xl p-6 sm:p-10 text-center border-2 border-white">
+        <div class="inline-flex items-center px-3.5 py-1 rounded-full text-xs font-semibold mb-5 ${theme.badgeBg}">
+            ${escapeHtml(site.badge)}
+        </div>
+        <div class="text-6xl mb-4 select-none">${escapeHtml(site.sticker || '🥰')}</div>
+        <p class="text-sm font-medium opacity-75 mb-1">Gửi <span class="font-bold">${escapeHtml(site.receiver)}</span>,</p>
+        <h1 class="font-handwriting text-4xl sm:text-5xl font-bold mb-4 ${theme.titleColor}">${escapeHtml(site.title)}</h1>
+        <div class="bg-white/75 rounded-2xl p-4 sm:p-5 mb-6 text-slate-700 text-sm sm:text-base leading-relaxed whitespace-pre-line">${escapeHtml(site.message)}</div>
+        <p class="text-xs sm:text-sm italic opacity-80 mb-7">— Từ <span class="font-semibold">${escapeHtml(site.sender)}</span> —</p>
+        <div id="action-zone" class="flex flex-wrap items-center justify-center gap-4 min-h-[60px]">
+            <button id="btn-yes" onclick="onAccept()" class="px-7 py-3.5 rounded-2xl bg-gradient-to-r ${theme.btnGradient} text-white font-bold text-base shadow-lg cursor-pointer">${escapeHtml(site.yesBtn)}</button>
+            ${site.type === 'confession' ? '<button id="btn-no" onmouseover="moveNo()" onclick="moveNo()" class="px-5 py-3 rounded-2xl bg-slate-200 text-slate-600 font-medium text-sm cursor-pointer">Không bao giờ 😜</button>' : ''}
+        </div>
+        <div id="done-zone" class="hidden mt-4 bg-emerald-50 border border-emerald-200 rounded-2xl p-4 text-emerald-700 font-semibold text-sm">
+            💖 Đã ghi nhận phản hồi của bạn!
+        </div>
+    </div>
+    <script>
+        let scale = 1;
+        function moveNo() {
+            const b = document.getElementById('btn-no');
+            if (!b) return;
+            const x = Math.floor(Math.random() * 180) - 90;
+            const y = Math.floor(Math.random() * 100) - 50;
+            b.style.position = 'relative';
+            b.style.transform = 'translate(' + x + 'px,' + y + 'px)';
+            scale = Math.min(1.45, scale + 0.08);
+            document.getElementById('btn-yes').style.transform = 'scale(' + scale + ')';
+        }
+        function onAccept() {
+            if (typeof confetti === 'function') confetti({ particleCount: 90, spread: 70, origin: { y: 0.6 } });
+            document.getElementById('action-zone').classList.add('hidden');
+            document.getElementById('done-zone').classList.remove('hidden');
+            try { localStorage.setItem('reply_${site.id}', JSON.stringify({ accepted: true, time: new Date().toLocaleString('vi-VN'), url: '${cleanPublicUrl}' })); } catch(e) {}
+        }
+    <\/script>
+</body>
+</html>`;
+        }
+
+        function triggerHtmlFileDownload(site) {
+            if (!site) return;
+            const fileName = site.htmlFileName || `${site.id}.html`;
+            const htmlContent = buildStandaloneRecipientHtml(site);
+            const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = fileName;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
+        function downloadGeneratedHtmlFile() {
+            const site = currentSiteId ? sitesDB[currentSiteId] : null;
+            if (!site) return;
+            triggerHtmlFileDownload(site);
+            showToast(`📥 Đã tạo & tải file ${site.htmlFileName || site.id + '.html'}`, 'success');
+        }
+
+        function switchView(viewName, updateAddressBar = true) {
+            currentView = viewName;
+
+            const navbar = document.getElementById('app-navbar');
+            const footer = document.getElementById('app-footer');
+
+            document.getElementById('view-home').classList.add('hidden');
+            document.getElementById('view-public').classList.add('hidden');
+            document.getElementById('view-admin').classList.add('hidden');
+
+            // Ẩn thanh điều hướng và footer khi mở trang người nhận
+            if (viewName === 'public') {
+                navbar.classList.add('hidden');
+                footer.classList.add('hidden');
+            } else {
+                navbar.classList.remove('hidden');
+                footer.classList.remove('hidden');
+            }
+
+            const switcher = document.getElementById('mode-switcher');
+            if (currentSiteId && sitesDB[currentSiteId] && viewName !== 'public') {
+                switcher.classList.remove('hidden');
+            } else {
+                switcher.classList.add('hidden');
+            }
+
+            ['home', 'public', 'admin'].forEach(v => {
+                const btn = document.getElementById(`nav-btn-${v}`);
+                if (btn) {
+                    if (v === viewName) {
+                        btn.classList.add('bg-white', 'text-rose-600', 'shadow-sm');
+                        btn.classList.remove('text-slate-600');
+                    } else {
+                        btn.classList.remove('bg-white', 'text-rose-600', 'shadow-sm');
+                        btn.classList.add('text-slate-600');
+                    }
+                }
+            });
+
+            if (viewName === 'home') {
+                document.getElementById('view-home').classList.remove('hidden');
+                document.body.className = 'bg-rose-50 text-slate-800 min-h-screen flex flex-col';
+                startParticleEffect('hearts');
+                if (updateAddressBar) {
+                    try { history.replaceState(null, '', '/'); } catch (e) {}
+                }
+            } else if (viewName === 'public' && currentSiteId && sitesDB[currentSiteId]) {
+                document.getElementById('view-public').classList.remove('hidden');
+                renderPublicSite(sitesDB[currentSiteId]);
+                if (updateAddressBar) syncCleanPathUrl('public', sitesDB[currentSiteId]);
+            } else if (viewName === 'admin' && currentSiteId && sitesDB[currentSiteId]) {
+                document.getElementById('view-admin').classList.remove('hidden');
+                renderAdminDashboard(sitesDB[currentSiteId]);
+                if (updateAddressBar) syncCleanPathUrl('admin', sitesDB[currentSiteId]);
+            } else {
+                navbar.classList.remove('hidden');
+                footer.classList.remove('hidden');
+                document.getElementById('view-home').classList.remove('hidden');
+            }
+
+            updateUnreadBadge();
+            lucide.createIcons();
+        }
+
+        function syncCleanPathUrl(mode, site) {
+            const cleanCode = stripHtmlExt(site.id);
+            const prefix = mode === 'admin' ? '/ad/' : '/pl/';
+            const encoded = buildEncodedPayload(site);
+            const queryPart = encoded ? `?data=${encoded}` : '';
+            try {
+                history.replaceState(null, '', `${prefix}${cleanCode}${queryPart}`);
+            } catch (e) {
+                window.location.hash = `mode=${mode}&id=${cleanCode}`;
+            }
+        }
+
+        function buildEncodedPayload(site) {
+            try {
+                const compactData = { ...site };
+                if (compactData.photoUrl && compactData.photoUrl.startsWith('data:image')) {
+                    compactData.photoUrl = '';
+                    compactData.showPhoto = false;
+                }
+                return btoa(unescape(encodeURIComponent(JSON.stringify(compactData))));
+            } catch (e) {
+                return '';
+            }
+        }
+
+        function updateSiteDropdown() {
+            const select = document.getElementById('site-selector');
+            const keys = Object.keys(sitesDB).reverse();
+            select.innerHTML = `<option value="">-- Trang đã tạo (${keys.length}) --</option>`;
+            keys.forEach(id => {
+                const s = sitesDB[id];
+                const hasReply = s.response && (s.response.accepted || s.response.replyMessage);
+                const statusIcon = hasReply ? '💌 ' : '🌐 ';
+                const opt = document.createElement('option');
+                opt.value = id;
+                opt.textContent = `${statusIcon}Gửi ${s.receiver} (${id.slice(0, 8)}...)`;
+                if (id === currentSiteId) opt.selected = true;
+                select.appendChild(opt);
+            });
+        }
+
+        function selectSiteFromDropdown(id) {
+            if (!id) {
+                switchView('home');
+                return;
+            }
+            currentSiteId = id;
+            switchView('admin');
+        }
+
+        function updateUnreadBadge() {
+            const site = currentSiteId ? sitesDB[currentSiteId] : null;
+            const ping = document.getElementById('admin-unread-badge');
+            const dot = document.getElementById('admin-unread-dot');
+            if (site && site.response && site.response.unread) {
+                ping.classList.remove('hidden');
+                dot.classList.remove('hidden');
+            } else {
+                ping.classList.add('hidden');
+                dot.classList.add('hidden');
+            }
+        }
+
+        function renderPublicSite(site) {
+            const theme = THEMES[site.theme] || THEMES.rose;
+            document.body.className = `${theme.bg} text-slate-800 min-h-screen flex flex-col transition-colors duration-500`;
+            startParticleEffect(site.effect || 'hearts');
+
+            const badgeEl = document.getElementById('pub-badge');
+            badgeEl.className = `inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-semibold mb-5 shadow-sm ${theme.badgeBg}`;
+            badgeEl.textContent = site.badge;
+
+            const stickerBox = document.getElementById('pub-sticker-box');
+            const photoWrapper = document.getElementById('pub-photo-wrapper');
+            const frameCircle = document.getElementById('pub-frame-circle');
+            const framePolaroid = document.getElementById('pub-frame-polaroid');
+            const frameRounded = document.getElementById('pub-frame-rounded');
+            const captionTextEl = document.getElementById('pub-photo-caption-text');
+
+            if (site.showPhoto && site.photoUrl) {
+                stickerBox.classList.add('hidden');
+                photoWrapper.classList.remove('hidden');
+                frameCircle.classList.add('hidden');
+                framePolaroid.classList.add('hidden');
+                frameRounded.classList.add('hidden');
+                captionTextEl.classList.add('hidden');
+
+                const frameType = site.photoFrame || 'polaroid';
+                const caption = (site.photoCaption || '').trim();
+
+                if (frameType === 'circle') {
+                    frameCircle.classList.remove('hidden');
+                    document.getElementById('pub-img-circle').src = site.photoUrl;
+                    document.getElementById('pub-badge-sticker-circle').textContent = site.sticker || '🥰';
+                    if (caption) {
+                        captionTextEl.textContent = caption;
+                        captionTextEl.classList.remove('hidden');
+                    }
+                } else if (frameType === 'rounded') {
+                    frameRounded.classList.remove('hidden');
+                    document.getElementById('pub-img-rounded').src = site.photoUrl;
+                    document.getElementById('pub-badge-sticker-rounded').textContent = site.sticker || '🥰';
+                    if (caption) {
+                        captionTextEl.textContent = caption;
+                        captionTextEl.classList.remove('hidden');
+                    }
+                } else {
+                    framePolaroid.classList.remove('hidden');
+                    document.getElementById('pub-img-polaroid').src = site.photoUrl;
+                    document.getElementById('pub-caption-polaroid').textContent = caption || `Gửi ${site.receiver} ❤️`;
+                }
+            } else {
+                photoWrapper.classList.add('hidden');
+                stickerBox.classList.remove('hidden');
+                stickerBox.textContent = site.sticker || '🥰';
+            }
+
+            document.getElementById('pub-receiver').textContent = site.receiver;
+            const titleEl = document.getElementById('pub-title');
+            titleEl.textContent = site.title;
+            titleEl.className = `font-handwriting text-4xl sm:text-5xl font-bold mb-4 leading-snug ${theme.titleColor}`;
+
+            document.getElementById('pub-message').textContent = site.message;
+            document.getElementById('pub-sender').textContent = site.sender;
+            document.querySelectorAll('.pub-sender-inline').forEach(el => el.textContent = site.sender);
+
+            const btnYes = document.getElementById('btn-yes');
+            btnYes.className = `px-7 py-3.5 rounded-2xl bg-gradient-to-r ${theme.btnGradient} text-white font-bold text-base shadow-lg hover:brightness-110 transition-all flex items-center gap-2 z-20 cursor-pointer`;
+            document.getElementById('btn-yes-text').textContent = site.yesBtn;
+            yesButtonScale = 1;
+            btnYes.style.transform = 'scale(1)';
+
+            const btnNo = document.getElementById('btn-no');
+            btnNo.style.position = 'static';
+            btnNo.style.transform = 'none';
+            if (site.type === 'confession') {
+                btnNo.classList.remove('hidden');
+            } else {
+                btnNo.classList.add('hidden');
+            }
+
+            const actionArea = document.getElementById('pub-action-area');
+            const replyForm = document.getElementById('pub-reply-form');
+            const completedState = document.getElementById('pub-completed-state');
+
+            if (site.response && site.response.replyMessage) {
+                actionArea.classList.add('hidden');
+                replyForm.classList.add('hidden');
+                completedState.classList.remove('hidden');
+            } else if (site.response && site.response.accepted) {
+                actionArea.classList.add('hidden');
+                replyForm.classList.remove('hidden');
+                completedState.classList.add('hidden');
+            } else {
+                actionArea.classList.remove('hidden');
+                replyForm.classList.add('hidden');
+                completedState.classList.add('hidden');
+            }
+        }
+
+        function dodgeNoButton() {
+            if (!currentSiteId || !sitesDB[currentSiteId]) return;
+            const site = sitesDB[currentSiteId];
+            site.response.noAttempts = (site.response.noAttempts || 0) + 1;
+            saveDatabase();
+
+            const btnNo = document.getElementById('btn-no');
+            const card = document.getElementById('public-card');
+            const cardRect = card.getBoundingClientRect();
+
+            const maxX = Math.max(40, cardRect.width - 150);
+            const maxY = Math.max(40, cardRect.height - 80);
+            const randX = Math.floor(Math.random() * maxX) - (maxX / 2);
+            const randY = Math.floor(Math.random() * maxY) - (maxY / 2);
+
+            btnNo.style.position = 'relative';
+            btnNo.style.transform = `translate(${randX}px, ${randY}px)`;
+
+            const teaseTexts = [
+                'Không được đâu 😜',
+                'Bấm nhầm rồi kìa!',
+                'Nút bên kia mới đúng ❤️',
+                'Đừng bấm nút này mà 🥺',
+                'Chạy đi đâu cho thoát 😂',
+                'Đồng ý đi mà năn nỉ đó!'
+            ];
+            btnNo.textContent = teaseTexts[site.response.noAttempts % teaseTexts.length];
+
+            yesButtonScale = Math.min(1.45, yesButtonScale + 0.08);
+            document.getElementById('btn-yes').style.transform = `scale(${yesButtonScale})`;
+        }
+
+        function handleAcceptClick() {
+            if (!currentSiteId || !sitesDB[currentSiteId]) return;
+            const site = sitesDB[currentSiteId];
+            triggerCelebrationConfetti();
+
+            site.response.accepted = true;
+            site.response.acceptedAt = new Date().toLocaleString('vi-VN');
+            site.response.unread = true;
+            saveDatabase();
+            updateUnreadBadge();
+
+            document.getElementById('pub-action-area').classList.add('hidden');
+            document.getElementById('pub-reply-form').classList.remove('hidden');
+            const banner = document.getElementById('pub-accepted-banner');
+            banner.textContent = site.type === 'confession'
+                ? '🎉 Người ấy đã biết bạn ĐỒNG Ý rồi nha!'
+                : '🎉 Bạn đã mở hộp quà lời chúc thành công!';
+        }
+
+        function submitRecipientReply() {
+            if (!currentSiteId || !sitesDB[currentSiteId]) return;
+            const site = sitesDB[currentSiteId];
+            const replyText = document.getElementById('pub-reply-input').value.trim();
+
+            site.response.replyMessage = replyText || '(Đã bấm đồng ý nhưng ngại chưa viết lời nhắn ❤️)';
+            site.response.repliedAt = new Date().toLocaleString('vi-VN');
+            site.response.unread = true;
+            saveDatabase();
+            updateUnreadBadge();
+
+            triggerCelebrationConfetti();
+            showToast('💌 Đã gửi lời nhắn cho người ấy!', 'success');
+
+            document.getElementById('pub-reply-form').classList.add('hidden');
+            document.getElementById('pub-completed-state').classList.remove('hidden');
+        }
+
+        function resetReplyForTesting() {
+            if (!currentSiteId || !sitesDB[currentSiteId]) return;
+            const site = sitesDB[currentSiteId];
+            site.response = {
+                accepted: false,
+                acceptedAt: null,
+                noAttempts: 0,
+                replyMessage: '',
+                repliedAt: null,
+                unread: false
+            };
+            saveDatabase();
+            if (currentView === 'public') renderPublicSite(site);
+            showToast('Đã đặt lại trạng thái ban đầu', 'info');
+        }
+
+        function renderAdminDashboard(site) {
+            const cleanCode = stripHtmlExt(site.id);
+            const htmlFile = site.htmlFileName || `${cleanCode}.html`;
+
+            document.getElementById('admin-site-slug').textContent = `file: /pl/${htmlFile} • mã (${cleanCode.length} ký tự): ${cleanCode}`;
+            document.getElementById('admin-header-title').textContent = `Trang gửi: ${site.receiver}`;
+
+            document.getElementById('edit-type').value = site.type;
+            document.getElementById('edit-badge').value = site.badge;
+            document.getElementById('edit-receiver').value = site.receiver;
+            document.getElementById('edit-sender').value = site.sender;
+            document.getElementById('edit-title').value = site.title;
+            document.getElementById('edit-message').value = site.message;
+            document.getElementById('edit-yes-btn').value = site.yesBtn;
+            document.getElementById('edit-effect').value = site.effect || 'hearts';
+
+            selectedEditorSticker = site.sticker || '🥰';
+            selectedEditorTheme = site.theme || 'rose';
+            updateEditorPickerUI();
+
+            currentEditorPhotoData = site.photoUrl || '';
+            document.getElementById('edit-show-photo').checked = Boolean(site.showPhoto && site.photoUrl);
+            document.getElementById('edit-photo-url').value = (site.photoUrl && !site.photoUrl.startsWith('data:image')) ? site.photoUrl : '';
+            document.getElementById('edit-photo-frame').value = site.photoFrame || 'polaroid';
+            document.getElementById('edit-photo-caption').value = site.photoCaption || '';
+            updateAdminPhotoPreview(currentEditorPhotoData);
+            togglePhotoEditorControls();
+
+            renderAdminInbox(site);
+
+            const encoded = buildEncodedPayload(site);
+            const queryPart = encoded ? `?data=${encoded}` : '';
+            document.getElementById('share-html-filename').textContent = htmlFile;
+            document.getElementById('share-html-badge').textContent = `/pl/${htmlFile} (mở qua link không đuôi .html bên dưới)`;
+            document.getElementById('share-public-url').value = `${PUBLIC_BASE_URL}${cleanCode}${queryPart}`;
+            document.getElementById('share-admin-url').value = `${ADMIN_BASE_URL}${cleanCode}${queryPart}`;
+        }
+
+        function renderAdminInbox(site) {
+            const container = document.getElementById('inbox-container');
+            const countBadge = document.getElementById('tab-inbox-count');
+            const resp = site.response || {};
+
+            if (!resp.accepted && !resp.replyMessage) {
+                countBadge.textContent = '0';
+                container.innerHTML = `
+                    <div class="text-center py-10 max-w-md mx-auto">
+                        <div class="w-16 h-16 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-4">
+                            <i data-lucide="hourglass" class="w-8 h-8"></i>
+                        </div>
+                        <h3 class="font-bold text-lg text-slate-800 mb-2">Đang chờ ${escapeHtml(site.receiver)} phản hồi...</h3>
+                        <p class="text-xs sm:text-sm text-slate-500 leading-relaxed mb-6">
+                            Hãy gửi link <strong>${PUBLIC_BASE_URL}${escapeHtml(site.id)}</strong> cho người ấy. Ngay khi họ bấm nút Đồng ý hoặc gửi lời nhắn, kết quả sẽ hiển thị tại đây!
+                        </p>
+                        <div class="flex flex-wrap justify-center gap-3">
+                            <button onclick="switchView('public')" class="px-4 py-2.5 rounded-xl bg-rose-500 text-white font-semibold text-xs hover:bg-rose-600 transition-all flex items-center gap-1.5 cursor-pointer">
+                                <i data-lucide="eye" class="w-4 h-4"></i>
+                                <span>Xem trước giao diện người nhận</span>
+                            </button>
+                            <button onclick="switchAdminTab('share')" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-semibold text-xs hover:bg-slate-200 transition-all flex items-center gap-1.5 cursor-pointer">
+                                <i data-lucide="share-2" class="w-4 h-4"></i>
+                                <span>Lấy link gửi ngay</span>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            } else {
+                countBadge.textContent = '1';
+                if (resp.unread) {
+                    site.response.unread = false;
+                    saveDatabase();
+                    updateUnreadBadge();
+                }
+
+                const statusLabel = site.type === 'confession' ? '🎉 ĐÃ ĐỒNG Ý LỜI TỎ TÌNH!' : '🎁 ĐÃ MỞ QUÀ & NHẬN LỜI CHÚC!';
+                const noAttemptText = site.type === 'confession'
+                    ? `<div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-800 flex items-center gap-2">
+                         <span class="text-lg">😜</span>
+                         <span>Thống kê vui: Người ấy đã cố gắng bấm nút <strong>"Không"</strong> tổng cộng <strong>${resp.noAttempts || 0} lần</strong> trước khi chịu đồng ý!</span>
+                       </div>`
+                    : '';
+
+                container.innerHTML = `
+                    <div class="space-y-5">
+                        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
+                            <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-700 font-bold text-xs sm:text-sm">${statusLabel}</span>
+                            <span class="text-xs text-slate-400">Thời gian: ${resp.repliedAt || resp.acceptedAt || 'Vừa xong'}</span>
+                        </div>
+                        ${noAttemptText}
+                        <div class="bg-rose-50/70 border border-rose-200 rounded-2xl p-5">
+                            <p class="text-xs font-bold uppercase tracking-wider text-rose-500 mb-2">💌 Lời nhắn từ ${escapeHtml(site.receiver)}:</p>
+                            <p class="text-slate-800 text-base sm:text-lg font-medium leading-relaxed whitespace-pre-line">"${escapeHtml(resp.replyMessage || 'Đã bấm đồng ý ❤️')}"</p>
+                        </div>
+                        <div class="flex justify-end">
+                            <button onclick="resetReplyForTesting(); renderAdminInbox(sitesDB[currentSiteId]);" class="text-xs text-slate-400 hover:text-rose-500 underline cursor-pointer">
+                                Xóa phản hồi này để nhận phản hồi mới
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }
+            lucide.createIcons();
+        }
+
+        function switchAdminTab(tabName) {
+            document.querySelectorAll('.admin-tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`admin-tab-${tabName}`).classList.remove('hidden');
+
+            document.querySelectorAll('.admin-tab-btn').forEach(btn => {
+                btn.classList.remove('border-rose-500', 'text-rose-600', 'font-semibold');
+                btn.classList.add('border-transparent', 'text-slate-500', 'font-medium');
+            });
+
+            const activeBtn = document.getElementById(`tab-btn-${tabName}`);
+            activeBtn.classList.remove('border-transparent', 'text-slate-500', 'font-medium');
+            activeBtn.classList.add('border-rose-500', 'text-rose-600', 'font-semibold');
+
+            if (tabName === 'inbox' && currentSiteId && sitesDB[currentSiteId]) {
+                renderAdminInbox(sitesDB[currentSiteId]);
+            }
+        }
+
+        function initEditorPickers() {
+            const stickerBox = document.getElementById('sticker-picker');
+            stickerBox.innerHTML = STICKERS.map(st => `
+                <button type="button" onclick="selectEditorSticker('${st}')" data-sticker="${st}" class="sticker-opt w-9 h-9 rounded-lg border border-slate-200 flex items-center justify-center text-lg hover:bg-rose-50 transition-all cursor-pointer">${st}</button>
+            `).join('');
+
+            const themeBox = document.getElementById('theme-picker');
+            themeBox.innerHTML = Object.keys(THEMES).map(key => {
+                const t = THEMES[key];
+                return `
+                    <button type="button" onclick="selectEditorTheme('${key}')" data-theme="${key}" class="theme-opt p-2.5 rounded-xl border border-slate-200 flex items-center gap-2 text-xs font-medium hover:bg-slate-50 transition-all cursor-pointer">
+                        <span class="w-4 h-4 rounded-full ${t.previewDot}"></span>
+                        <span>${t.name}</span>
+                    </button>
+                `;
+            }).join('');
+
+            const sampleBox = document.getElementById('sample-photos-picker');
+            if (sampleBox) {
+                sampleBox.innerHTML = SAMPLE_PHOTOS.map(item => `
+                    <button type="button" onclick="selectSamplePhoto('${item.url}')" class="group relative w-11 h-11 rounded-lg overflow-hidden border border-slate-200 hover:border-rose-500 transition-all cursor-pointer" title="${item.label}">
+                        <img src="${item.url}" alt="${item.label}" class="w-full h-full object-cover group-hover:scale-110 transition-transform" onerror="this.src='https://placehold.co/100x100/ffe4e6/e11d48?text=Img'">
+                    </button>
+                `).join('');
+            }
+        }
+
+        function togglePhotoEditorControls() {
+            const isEnabled = document.getElementById('edit-show-photo').checked;
+            const panel = document.getElementById('photo-editor-panel');
+            if (isEnabled) panel.classList.remove('opacity-60');
+            else panel.classList.add('opacity-60');
+        }
+
+        function updateAdminPhotoPreview(src) {
+            const imgEl = document.getElementById('admin-photo-preview');
+            const placeholderEl = document.getElementById('admin-photo-placeholder');
+            const removeBtn = document.getElementById('btn-remove-photo');
+            if (src) {
+                imgEl.src = src;
+                imgEl.classList.remove('hidden');
+                placeholderEl.classList.add('hidden');
+                removeBtn.classList.remove('hidden');
+            } else {
+                imgEl.src = '';
+                imgEl.classList.add('hidden');
+                placeholderEl.classList.remove('hidden');
+                removeBtn.classList.add('hidden');
+            }
+        }
+
+        function handlePhotoUrlInput(url) {
+            const cleanUrl = url.trim();
+            currentEditorPhotoData = cleanUrl;
+            if (cleanUrl) {
+                document.getElementById('edit-show-photo').checked = true;
+                togglePhotoEditorControls();
+            }
+            updateAdminPhotoPreview(cleanUrl);
+        }
+
+        function selectSamplePhoto(url) {
+            currentEditorPhotoData = url;
+            document.getElementById('edit-photo-url').value = url;
+            document.getElementById('edit-show-photo').checked = true;
+            togglePhotoEditorControls();
+            updateAdminPhotoPreview(url);
+            showToast('🖼️ Đã chọn ảnh mẫu!', 'info');
+        }
+
+        function clearSelectedPhoto() {
+            currentEditorPhotoData = '';
+            document.getElementById('edit-photo-url').value = '';
+            document.getElementById('edit-photo-file').value = '';
+            document.getElementById('edit-show-photo').checked = false;
+            togglePhotoEditorControls();
+            updateAdminPhotoPreview('');
+        }
+
+        function handlePhotoFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file || !file.type.startsWith('image/')) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    const MAX_SIZE = 650;
+                    let width = img.width, height = img.height;
+                    if (width > height && width > MAX_SIZE) {
+                        height = Math.round((height * MAX_SIZE) / width);
+                        width = MAX_SIZE;
+                    } else if (height > MAX_SIZE) {
+                        width = Math.round((width * MAX_SIZE) / height);
+                        height = MAX_SIZE;
+                    }
+                    canvas.width = width;
+                    canvas.height = height;
+                    canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+                    const compressed = canvas.toDataURL('image/jpeg', 0.82);
+                    currentEditorPhotoData = compressed;
+                    document.getElementById('edit-photo-url').value = '';
+                    document.getElementById('edit-show-photo').checked = true;
+                    togglePhotoEditorControls();
+                    updateAdminPhotoPreview(compressed);
+                    showToast('📸 Đã tải ảnh lên thành công!', 'success');
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function selectEditorSticker(st) {
+            selectedEditorSticker = st;
+            updateEditorPickerUI();
+        }
+
+        function selectEditorTheme(key) {
+            selectedEditorTheme = key;
+            updateEditorPickerUI();
+        }
+
+        function updateEditorPickerUI() {
+            document.querySelectorAll('.sticker-opt').forEach(btn => {
+                if (btn.dataset.sticker === selectedEditorSticker) btn.classList.add('bg-rose-100', 'border-rose-500', 'scale-110');
+                else btn.classList.remove('bg-rose-100', 'border-rose-500', 'scale-110');
+            });
+            document.querySelectorAll('.theme-opt').forEach(btn => {
+                if (btn.dataset.theme === selectedEditorTheme) btn.classList.add('border-rose-500', 'bg-rose-50/50', 'font-bold');
+                else btn.classList.remove('border-rose-500', 'bg-rose-50/50', 'font-bold');
+            });
+        }
+
+        function handleTypeChangeInEditor() {
+            const newType = document.getElementById('edit-type').value;
+            const tpl = TEMPLATES[newType];
+            if (tpl) {
+                document.getElementById('edit-badge').value = tpl.badge;
+                document.getElementById('edit-title').value = tpl.title;
+                document.getElementById('edit-yes-btn').value = tpl.yesBtn;
+            }
+        }
+
+        function saveAdminChanges() {
+            if (!currentSiteId || !sitesDB[currentSiteId]) return;
+            const site = sitesDB[currentSiteId];
+            site.type = document.getElementById('edit-type').value;
+            site.badge = document.getElementById('edit-badge').value.trim() || '💌 Lời nhắn';
+            site.receiver = document.getElementById('edit-receiver').value.trim() || 'Người thương';
+            site.sender = document.getElementById('edit-sender').value.trim() || 'Người gửi';
+            site.title = document.getElementById('edit-title').value.trim() || 'Gửi đến bạn';
+            site.message = document.getElementById('edit-message').value.trim();
+            site.yesBtn = document.getElementById('edit-yes-btn').value.trim() || 'Đồng ý ❤️';
+            site.sticker = selectedEditorSticker;
+            site.theme = selectedEditorTheme;
+            site.effect = document.getElementById('edit-effect').value;
+            site.photoUrl = currentEditorPhotoData;
+            site.showPhoto = document.getElementById('edit-show-photo').checked && Boolean(currentEditorPhotoData);
+            site.photoFrame = document.getElementById('edit-photo-frame').value;
+            site.photoCaption = document.getElementById('edit-photo-caption').value.trim();
+
+            saveDatabase();
+            renderAdminDashboard(site);
+            showToast('✅ Đã lưu thay đổi thành công!', 'success');
+        }
+
+        function saveAndPreview() {
+            saveAdminChanges();
+            switchView('public');
+        }
+
+        function deleteCurrentSite() {
+            if (!currentSiteId || !sitesDB[currentSiteId]) return;
+            delete sitesDB[currentSiteId];
+            currentSiteId = null;
+            saveDatabase();
+            showToast('🗑️ Đã xóa trang web', 'info');
+            switchView('home');
+        }
+
+        function copyShareLink(inputId) {
+            const input = document.getElementById(inputId);
+            input.select();
+            input.setSelectionRange(0, 99999);
+            try {
+                document.execCommand('copy');
+                showToast('📋 Đã sao chép đường dẫn vào bộ nhớ tạm!', 'success');
+            } catch (err) {
+                showToast('Không thể sao chép tự động, hãy bôi đen và copy nhé!', 'info');
+            }
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const bgClass = type === 'success' ? 'bg-slate-900 text-white' : 'bg-white text-slate-800 border border-slate-200';
+            toast.className = `${bgClass} px-4 py-3 rounded-xl shadow-xl text-xs sm:text-sm font-medium flex items-center gap-2 transition-all duration-300 transform translate-y-2 opacity-0`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            requestAnimationFrame(() => toast.classList.remove('translate-y-2', 'opacity-0'));
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        function triggerCelebrationConfetti() {
+            if (typeof confetti === 'function') {
+                confetti({ particleCount: 90, spread: 70, origin: { y: 0.6 } });
+            }
+        }
+
+        function startParticleEffect(effectType) {
+            if (particleInterval) clearInterval(particleInterval);
+            const container = document.getElementById('particles-container');
+            container.innerHTML = '';
+            const symbolsMap = {
+                hearts: ['❤️', '💖', '💕', '💗'],
+                sakura: ['🌸', '💮', '🌺', '🌷'],
+                sparkles: ['✨', '⭐', '💫', '🌟'],
+                confetti: ['🎉', '🎊', '🎈', '✨']
+            };
+            const symbols = symbolsMap[effectType] || symbolsMap.hearts;
+            particleInterval = setInterval(() => {
+                if (document.hidden) return;
+                const el = document.createElement('div');
+                el.className = 'particle select-none';
+                el.textContent = symbols[Math.floor(Math.random() * symbols.length)];
+                el.style.left = Math.random() * 100 + 'vw';
+                el.style.fontSize = (14 + Math.random() * 14) + 'px';
+                const duration = 5 + Math.random() * 5;
+                el.style.animationDuration = duration + 's';
+                container.appendChild(el);
+                setTimeout(() => el.remove(), duration * 1000);
+            }, 650);
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+    </script>
+</body>
+</html>
